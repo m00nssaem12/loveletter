@@ -637,8 +637,6 @@ function joinForm(){
     <div class="mt"><input type="text" id="jName" maxlength="8" placeholder="내 이름"></div>
     <div class="row mt2"><button class="btn dark" id="jGo">들어가기</button><button class="btn" onclick="home()">뒤로</button></div>
     <p class="note mt">게임 중에 화면이 꺼졌다면, 같은 방 코드와 같은 이름으로 들어오면 이어서 할 수 있어요.</p>
-    <div class="mt2"><b>열려 있는 방</b> <span class="note">(누르면 코드가 들어가요)</span></div>
-    <div id="roomList" class="mt"><div class="note">불러오는 중…</div></div>
   </div>`;
   const jn = document.getElementById('jName'), jg = document.getElementById('jGo');
   jg.onclick = () => joinRoom(document.getElementById('jCode').value, jn.value);
@@ -649,14 +647,7 @@ function joinForm(){
     if(/^[A-Z0-9]{4}$/.test(c)){ const b = (await db.ref(`${NODE}/${c}/s/ban`).once('value')).val(); pendingBan = arr(b); } else pendingBan = [];
     jn._chk();
   });
-  stopRoomList(); listRef = db.ref(LIST);
-  listRef.on('value', snap => {
-    const box = document.getElementById('roomList'); if(!box){ stopRoomList(); return; }
-    const all = snap.val() || {}, cut = now() - ROOM_LIST_HOURS * 3600e3;
-    const rows = Object.keys(all).filter(c => all[c].phase === 'lobby' && (all[c].created||0) > cut).sort((a,b) => (all[b].created||0) - (all[a].created||0));
-    box.innerHTML = rows.length ? rows.map(c => { const r = all[c], mx = r.max || 6, full = (r.n||0) >= mx; return `<div class="roomrow ${r.locked||full?'off':''}" data-code="${c}"><span class="rc">${c}</span><span class="rt">${esc(clean(r.title||('방 '+c)))}</span><span class="note">${r.n||0}/${mx}명${r.locked?' · 잠김':full?' · 가득 참':''}</span></div>`; }).join('') : '<div class="note">지금 열려 있는 방이 없어요</div>';
-    box.querySelectorAll('.roomrow:not(.off)').forEach(el => el.onclick = () => { const jc = document.getElementById('jCode'); jc.value = el.dataset.code; jc.dispatchEvent(new Event('input')); jn.focus(); });
-  });
+  stopRoomList();   // 다른 선생님 방이 보이지 않도록 열려 있는 방 목록은 보여 주지 않아요 (방 코드·QR·주소로만 들어가기)
 }
 async function joinRoom(code, name){
   code = (code||'').trim().toUpperCase(); name = (name||'').trim().slice(0,8);
